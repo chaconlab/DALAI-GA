@@ -1,10 +1,10 @@
 # Refactor record: DALAI-GA
 
-When the refactor started, DALAI-GA was `3c9addc` ("version 1.0", 2026-04-23): the whole
+When the refactor started, DALAI-GA was its "version 1.0" commit of 2026-04-23: the whole
 program in one translation unit, `DGA2.c` (2873 lines), with `DGA2.h` as its only header, and
 no makefile or build script of any kind in the repository. It carried no copy of any shared
 chaconlab library and no vendored third-party code, so it is the one repository of the family
-that shares nothing with `chaconlib`. It is now `main` at `d5b0ad9`: the source split into nine
+that shares nothing with `chaconlib`. It is now `main`: the source split into nine
 modules under `src/`, one CMake build with the family's compiler and flag guards, a golden-output
 harness and a unit-test suite wired into `ctest`, and the ten bugs recorded in `ISSUES.md`
 fixed. That last point is the exception in the family: DALAI-GA's bugs were fixed, so its
@@ -15,9 +15,9 @@ other repository of the family kept its original numbers and left its bugs in pl
 
 | | |
 |---|---|
-| Original state | `3c9addc` (2026-04-23, "version 1.0", the last upstream commit before the refactor; the repository's first commit is `77aad34`, 2024-06-19) |
+| Original state | the "version 1.0" commit of 2026-04-23, the last upstream commit before the refactor; the repository's first commit is of 2024-06-19 |
 | Build before | none in the repository. No makefile, no build script, no build instructions in the README: `DGA2.c` was compiled by hand |
-| Version now | `main` `d5b0ad9` |
+| Version now | `main`. On 2027-01-01 the history was squashed into a single commit, so the commits this record describes are no longer in git; they are identified below by date and content. |
 | chaconlib pin | does not use chaconlib |
 
 ## What moved out
@@ -31,11 +31,13 @@ a third-party parser, and no program was moved out of it or into it.
 
 What changed place stayed inside:
 
-| From | To | Commit |
-|---|---|---|
-| `DGA2.c` (2873 lines, root) | `src/main.c`, `engine.c`, `params.c`, `lattice.c`, `mask.c`, `saxs.c`, `operators.c`, `population.c`, `output.c` | `3182260` |
-| `DGA2.h` (root) | `src/DGA2.h`, self-contained public API and embedding interface | `3182260` |
-| new | `src/dga.h`, the internal header shared by the modules | `3182260` |
+All three moves were made by the module split of 2026-12-10.
+
+| From | To |
+|---|---|
+| `DGA2.c` (2873 lines, root) | `src/main.c`, `engine.c`, `params.c`, `lattice.c`, `mask.c`, `saxs.c`, `operators.c`, `population.c`, `output.c` |
+| `DGA2.h` (root) | `src/DGA2.h`, self-contained public API and embedding interface |
+| new | `src/dga.h`, the internal header shared by the modules |
 
 ## Build system
 
@@ -76,7 +78,7 @@ The guards that exist to protect the numbers:
 
 Only what this repository's own history shows.
 
-**Split into modules** (`3182260`, 2026-12-10). `DGA2.c` became one module per concern:
+**Split into modules** (2026-12-10). `DGA2.c` became one module per concern:
 `params` (the ini file), `lattice` (the bead search space), `mask` (refinement to a smaller
 radius), `saxs` (data, form factor, fitness), `operators`, `population`, `output`, `engine`
 (the generation loop) and `main`. Within that split, duplicated code was replaced by one
@@ -89,16 +91,16 @@ re-initialisation; crossover's two mirrored halves share `cross_toward()`; `fitn
 the model profile once for all `FITN` modes; the fitness statistics became private to `saxs.c`.
 Behaviour was unchanged: golden byte-identical at `-O0` and `-O2`, ASan and UBSan clean.
 
-**Memory safety, no change of result** (`03bbf12`, 2026-12-10). `opga[]` had 7 slots but was
+**Memory safety, no change of result** (2026-12-10). `opga[]` had 7 slots but was
 indexed by OGA codes up to 9; `dalai_nextGeneration` read `newpop[-1]` when the first child of a
 generation was a parent duplicate; input parsing was bounded (`fgets` sizes, `%s` widths,
 `SMAX` points, `MAXBOL` beads, an `int` read with `%f`, `jumplines` spinning at EOF); output
 file-name buffers were too small for radii of 10 A and above; `target natom` printed an unsigned
 with `%f`; the `dalai_chromosome` typedef had no type.
 
-**Wording** (`d22f387`, 2026-12-28). The loop variable `kk` in `init_pop()` became `kidx`.
+**Wording** (2026-12-28). The loop variable `kk` in `init_pop()` became `kidx`.
 
-**Bug fixes plus function splits** (`d5b0ad9`, 2026-12-30). Alongside the fixes below, the long
+**Bug fixes plus function splits** (2026-12-30). Alongside the fixes below, the long
 functions were split into file-local helpers: `apply_operator()` and `breed_children()` in
 `engine.c`; `classify_pair_distances()`, `sort_distance_types()`, `find_neighbours()`,
 `center_beads()` in `lattice.c`; `translate()`, `bisect_inclusion()`, `grid_dimensions()`,
@@ -112,10 +114,10 @@ functions were split into file-local helpers: `apply_operator()` and `breed_chil
 
 ## Behaviour changes
 
-`03bbf12` fixed out-of-bounds reads and unchecked input parsing, and the golden harness was
-unchanged by it: no valid result moved.
+The memory-safety commit of 2026-12-10 fixed out-of-bounds reads and unchecked input parsing,
+and the golden harness was unchanged by it: no valid result moved.
 
-`d5b0ad9` (2026-12-30) is the change of behaviour, and it is deliberate. The owner asked for
+The bug-fix commit of 2026-12-30 is the change of behaviour, and it is deliberate. The owner asked for
 the ten bugs recorded in `ISSUES.md` to be fixed. They are the parent-duplicate check that
 ignored the second parent, `remove_dupl()` testing `pop[j]` instead of `pop[i]`, the
 `init_pop()` skipped under `DISPLAY 0`, the mask centre bead taken from the old search space,
@@ -137,8 +139,8 @@ The golden references were regenerated in that commit: 85 of the 100 hashes in
 - A normal run ends with exit status 0. Errors exit with 1.
 - The optional `SEED` keyword makes a run repeatable without an `LD_PRELOAD` shim.
 
-The tracked `bin/dalai_ga_gcc` was committed in `044ba75` (2026-12-23) and `d5b0ad9` states
-that it was not rebuilt. It is therefore the pre-fix program: it still exits with status 1 and
+The tracked `bin/dalai_ga_gcc` was committed on 2026-12-23, and the bug-fix commit of 2026-12-30
+states that it was not rebuilt. It is therefore the pre-fix program: it still exits with status 1 and
 it does not reproduce the current `tests/golden/expected.sha256`. Rebuild it before use.
 
 ## Bugs left in place
@@ -154,9 +156,9 @@ blocks described above are deliberate, and are labelled as such in the source.
 ## How the refactor was verified
 
 See `VERIFICATION.md`. In short: the original was `DGA2.c` from the git main branch built with
-`gcc -O2 -lm`, and the refactored branch at `d22f387` reproduced all 100 file hashes of the 7
-golden cases (each run through a `time()` shim so the seed is fixed). The working tree after
-`d5b0ad9` differs from the original in every case, 15 of 100 files equal, which is the point of
+`gcc -O2 -lm`, and the refactored branch as of the wording commit of 2026-12-28 reproduced all 100 file hashes of
+the 7 golden cases (each run through a `time()` shim so the seed is fixed). The working tree after
+the bug fixes of 2026-12-30 differs from the original in every case, 15 of 100 files equal, which is the point of
 the fixes. Not covered: the Intel flavor has never been built (no `icx` available), and the
 golden hashes are for gcc on x86-64 Linux with glibc.
 
@@ -171,8 +173,8 @@ golden hashes are for gcc on x86-64 Linux with glibc.
 ## Fresh clone check (2026-12-30)
 
 Checked on a machine that had never held this code: a login node of the Ladon cluster,
-AlmaLinux 9.9, CMake 3.31.8, g++ 11.5.0. Cloned from the public remote at `d5b0ad9`, then the
+AlmaLinux 9.9, CMake 3.31.8, g++ 11.5.0. Cloned from the public remote after the bug fixes of 2026-12-30, then the
 quick start as this README writes it, and then the quick-start example with the binary that build
 produced. Configure was given `-DCMAKE_PREFIX_PATH=<prefix>` because the node ships no development
 packages for FFTW3, LAPACK/BLAS, ARPACK or NLopt; that prefix came from conda-forge, and running
-the programs needed its `lib` on `LD_LIBRARY_PATH`. Result: the default build exits 0 and produces 2 executables, overwriting the tracked `bin/dalai_ga_gcc`. The quick-start job (`tests/golden/cases/hex_fit0.ini` on `assets/2bb2.int`) exits 0 in a scratch directory and writes `best.pdb` and `best.dat`. This is the rebuilt program, which is the one that matches `tests/golden/expected.sha256`; the binary that ships in `bin/` predates the fixes of `d5b0ad9` (see Behaviour changes).
+the programs needed its `lib` on `LD_LIBRARY_PATH`. Result: the default build exits 0 and produces 2 executables, overwriting the tracked `bin/dalai_ga_gcc`. The quick-start job (`tests/golden/cases/hex_fit0.ini` on `assets/2bb2.int`) exits 0 in a scratch directory and writes `best.pdb` and `best.dat`. This is the rebuilt program, which is the one that matches `tests/golden/expected.sha256`; the binary that ships in `bin/` predates the fixes of 2026-12-30 (see Behaviour changes).
